@@ -46,10 +46,14 @@ def upgrade(module, payload):
     bind = op.get_bind()
     table = f"{module_name}__project_role_permission"
 
-    op.create_table(
-        f"{module_name}{LEDGER_SUFFIX}",
-        sa.Column("id", sa.Integer, primary_key=True),
-    )
+    ledger = f"{module_name}{LEDGER_SUFFIX}"
+    # A re-run after a partial failure finds the ledger already there; the NOT EXISTS below keeps
+    # the insert from granting twice, and the ids it adds go to the same ledger.
+    if not sa.inspect(bind).has_table(ledger):
+        op.create_table(
+            ledger,
+            sa.Column("id", sa.Integer, primary_key=True),
+        )
 
     inserted_ids = bind.execute(
         sa.text(
@@ -78,7 +82,7 @@ def upgrade(module, payload):
 
     if inserted_ids:
         bind.execute(
-            sa.text(f"INSERT INTO {module_name}{LEDGER_SUFFIX} (id) VALUES (:id)"),
+            sa.text(f"INSERT INTO {ledger} (id) VALUES (:id) ON CONFLICT (id) DO NOTHING"),
             [{"id": row_id} for row_id in inserted_ids],
         )
 

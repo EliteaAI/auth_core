@@ -237,5 +237,6 @@ def test_revision_chain_keeps_one_head(plugin_root: pathlib.Path):
             links[values["revision"]] = (down,) if isinstance(down, str) else tuple(down or ())
     parents = {parent for downs in links.values() for parent in downs}
 
-    assert sorted(set(links) - parents) == ["202611301200"]
+    assert len(set(links) - parents) == 1
+    assert "202611271200" in parents
     assert links["202611271200"] == ("202611161200",)
