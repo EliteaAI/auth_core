@@ -17,6 +17,8 @@
 
 """ Method """
 
+import datetime
+
 import flask  # pylint: disable=E0401
 
 from pylon.core.tools import web, log  # pylint: disable=E0401,E0611,W0611
@@ -40,10 +42,15 @@ class Method:  # pylint: disable=E1101,R0903
         if session is None:
             session = flask.session
         #
+        # Stored as epoch seconds: the session serializer has no datetime round trip
+        expiration = session.get("auth_expiration", None)
+        if isinstance(expiration, (int, float)):
+            expiration = datetime.datetime.fromtimestamp(expiration)
+        #
         return {
             "done": session.get("auth_done", False),
             "error": session.get("auth_error", ""),
-            "expiration": session.get("auth_expiration", None),
+            "expiration": expiration,
             "provider": session.get("auth_provider", None),
             "provider_attr": session.get("auth_provider_attr", {}),
             "user_id": session.get("auth_user_id", None),
@@ -69,7 +76,10 @@ class Method:  # pylint: disable=E1101,R0903
         #
         session["auth_done"] = auth_context.get("done", False)
         session["auth_error"] = auth_context.get("error", "")
-        session["auth_expiration"] = auth_context.get("expiration", None)
+        expiration = auth_context.get("expiration", None)
+        if isinstance(expiration, datetime.datetime):
+            expiration = expiration.timestamp()
+        session["auth_expiration"] = expiration
         session["auth_provider"] = auth_context.get("provider", None)
         session["auth_provider_attr"] = auth_context.get("provider_attr", {})
         session["auth_user_id"] = auth_context.get("user_id", None)
